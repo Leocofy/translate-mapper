@@ -6,6 +6,7 @@ import com.felix.translate.core.resolver.MappingMetadata;
 import com.felix.translate.core.resolver.MappingResolver;
 import com.felix.translate.core.resolver.ReflectiveResolver;
 import com.felix.translate.core.util.TypeCoercer;
+import org.springframework.beans.factory.ListableBeanFactory;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
@@ -18,14 +19,14 @@ import java.util.function.Function;
 
 public class MapperInvocationHandler implements InvocationHandler {
 
-    private final Map<String, Object> beanMap;
+    private final ListableBeanFactory beanFactory;
     private final Class<?> mapperInterface;
     private final Class<?> targetClass;
     private final Class<?> sourceClass;
     private final ConcurrentMap<Method, MappingMetadata> cache = new ConcurrentHashMap<>();
 
-    public MapperInvocationHandler(Map<String, Object> beanMap, Class<?> mapperInterface) {
-        this.beanMap = beanMap;
+    public MapperInvocationHandler(ListableBeanFactory beanFactory, Class<?> mapperInterface) {
+        this.beanFactory = beanFactory;
         this.mapperInterface = mapperInterface;
         Class<?>[] found = resolveClasses(mapperInterface);
         this.targetClass = found[0];
@@ -93,10 +94,14 @@ public class MapperInvocationHandler implements InvocationHandler {
     }
 
     private MappingResolver<Object, Object> findResolver(MappingMetadata.SingleMapping sm) {
-        Object bean;
+        Object bean = null;
         if (sm.resolverBeanName != null) {
-            bean = beanMap.get(sm.resolverBeanName);
-            if (bean == null) bean = findBeanBySpringNaming(sm.resolverBeanName);
+            try {
+                bean = beanFactory.getBean(sm.resolverBeanName);
+            } catch (Exception ignored) {}
+            if (bean == null) {
+                bean = findBeanBySpringNaming(sm.resolverBeanName);
+            }
             if (bean == null) {
                 throw new MappingException("Spring 容器中未找到 Resolver Bean: " + sm.resolverBeanName);
             }
@@ -116,14 +121,14 @@ public class MapperInvocationHandler implements InvocationHandler {
 
     private Object findBeanBySpringNaming(String name) {
         if (name == null) return null;
-        for (Map.Entry<String, Object> e : beanMap.entrySet()) {
-            String bn = e.getKey();
-            if (name.equals(bn)) return e.getValue();
-            Object bean = e.getValue();
-            if (bean != null) {
-                String simple = bean.getClass().getSimpleName();
-                if (name.equals(simple)) return bean;
-                if (name.equals(decapitalize(simple))) return bean;
+        String[] names = beanFactory.getBeanNamesForType(MappingResolver.class);
+        for (String n : names) {
+            if (name.equals(n)) {
+                try { return beanFactory.getBean(n); } catch (Exception ignored) {}
+            }
+            String simple = extractSimple(n);
+            if (name.equals(simple) || name.equals(decapitalize(simple))) {
+                try { return beanFactory.getBean(n); } catch (Exception ignored) {}
             }
         }
         return null;
@@ -131,10 +136,18 @@ public class MapperInvocationHandler implements InvocationHandler {
 
     private Object findBeanByType(Class<?> type) {
         if (type == null) return null;
-        for (Object b : beanMap.values()) {
-            if (b != null && type.isInstance(b)) return b;
-        }
+        try {
+            String[] names = beanFactory.getBeanNamesForType(type);
+            if (names.length > 0) return beanFactory.getBean(names[0]);
+        } catch (Exception ignored) {}
         return null;
+    }
+
+    private static String extractSimple(String name) {
+        int dot = name.lastIndexOf('.');
+        int dollar = name.lastIndexOf('$');
+        int last = Math.max(dot, dollar);
+        return last >= 0 ? name.substring(last + 1) : name;
     }
 
     @SuppressWarnings("unchecked")

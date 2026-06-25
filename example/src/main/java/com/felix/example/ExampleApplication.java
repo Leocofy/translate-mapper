@@ -6,12 +6,13 @@ import com.felix.example.dto.UserSourceDto;
 import com.felix.example.dto.UserTargetDto;
 import com.felix.example.mapper.AlarmMapper;
 import com.felix.example.mapper.UserMapper;
-import com.felix.translate.autoconfigure.MapperRegistry;
+import com.felix.translate.autoconfigure.EnableTranslateMapper;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 @SpringBootApplication
+@EnableTranslateMapper(basePackageClasses = {UserMapper.class, AlarmMapper.class})
 public class ExampleApplication {
 
     public static void main(String[] args) {
@@ -19,18 +20,18 @@ public class ExampleApplication {
                 .profiles("demo")
                 .run(args);
 
-        MapperRegistry registry = ctx.getBean(MapperRegistry.class);
+        AlarmMapper alarmMapper = ctx.getBean(AlarmMapper.class);
+        UserMapper userMapper = ctx.getBean(UserMapper.class);
 
-        runAlarmDemo(registry);
-        runUserDemo(registry);
-        runDefaultValueDemo(registry);
+        runAlarmDemo(alarmMapper);
+        runUserDemo(userMapper);
+        runDefaultValueDemo(userMapper);
 
         System.out.println("\n==== ALL EXAMPLES PASSED ====\n");
     }
 
-    private static void runAlarmDemo(MapperRegistry registry) {
+    private static void runAlarmDemo(AlarmMapper mapper) {
         System.out.println("\n--- Demo 1: Alarm field-style mapping ---");
-        AlarmMapper mapper = registry.getMapper(AlarmMapper.class);
 
         SourceAlarmDto fireAlarm = SourceAlarmDto.builder().alarmStatus(true).alarmMsg("火警").deviceId("DEV-001").build();
         SourceAlarmDto smokeAlarm = SourceAlarmDto.builder().alarmStatus(true).alarmMsg("烟雾").deviceId("DEV-002").build();
@@ -50,9 +51,8 @@ public class ExampleApplication {
         assertEq("NORMAL", normal.getEventType(), "normal.eventType");
     }
 
-    private static void runUserDemo(MapperRegistry registry) {
+    private static void runUserDemo(UserMapper mapper) {
         System.out.println("\n--- Demo 2: User mixed-style mapping ---");
-        UserMapper mapper = registry.getMapper(UserMapper.class);
 
         UserSourceDto platinumUser = UserSourceDto.builder()
                 .firstName("李").lastName("明")
@@ -87,9 +87,8 @@ public class ExampleApplication {
         assertEq("¥0.00", t2.getBalanceDisplay(), "minor.balanceDisplay");
     }
 
-    private static void runDefaultValueDemo(MapperRegistry registry) {
+    private static void runDefaultValueDemo(UserMapper mapper) {
         System.out.println("\n--- Demo 3: defaultValue when source is null ---");
-        UserMapper mapper = registry.getMapper(UserMapper.class);
 
         UserSourceDto allNull = UserSourceDto.builder()
                 .firstName(null).lastName(null)
