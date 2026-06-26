@@ -285,6 +285,126 @@ public void example() {
 }
 ```
 
+## 接口对接场景
+
+在实际开发中，经常需要与外部系统对接，将对方接口返回的数据转换为内部系统格式。该框架特别适合此类场景。
+
+### 问题场景
+
+假设对方系统返回如下 JSON 结构：
+
+```json
+{
+  "user_name": "张三",
+  "user_phone": "13812345678",
+  "user_gender": "M",
+  "user_age": "30",
+  "account_balance": "1000.50"
+}
+```
+
+而我们系统需要的格式是：
+
+```json
+{
+  "fullName": "张三",
+  "maskedPhone": "138****5678",
+  "genderText": "男性",
+  "age": 30,
+  "balanceDisplay": "¥1,000.50"
+}
+```
+
+### 传统方案 vs Translator
+
+| 方案 | 代码量 | 可维护性 | 可读性 |
+|------|--------|----------|--------|
+| **手写转换** | 大量 setter/getter | 差（字段修改需同步修改转换代码） | 差（逻辑分散） |
+| **BeanUtils** | 简单 | 差（无法处理复杂转换） | 中等 |
+| **Translator** | 零转换代码 | **高**（注解集中管理） | **高**（一目了然） |
+
+### 实现方式
+
+**外部系统响应 DTO**：
+```java
+@Data
+public class ExternalUserResponse {
+    @JsonProperty("user_name")
+    private String userName;
+    
+    @JsonProperty("user_phone")
+    private String userPhone;
+    
+    @JsonProperty("user_gender")
+    private String userGender;
+    
+    @JsonProperty("user_age")
+    private String userAge;
+    
+    @JsonProperty("account_balance")
+    private String accountBalance;
+}
+```
+
+**内部系统 DTO（映射规则集中定义）**：
+```java
+@Data
+public class InternalUserDto {
+    @FieldMapping(sourceField = "userName")
+    private String fullName;
+    
+    @FieldMapping(resolverClass = MaskedPhoneResolver.class, sourceField = "userPhone")
+    private String maskedPhone;
+    
+    @FieldMapping(resolverClass = GenderTextResolver.class, sourceField = "userGender", defaultValue = "未知")
+    private String genderText;
+    
+    @FieldMapping(sourceField = "userAge")  // 自动类型转换 String → Integer
+    private Integer age;
+    
+    @FieldMapping(resolverClass = BalanceDisplayResolver.class, sourceField = "accountBalance")
+    private String balanceDisplay;
+}
+```
+
+**Mapper 接口**：
+```java
+@TranslateMapper
+public interface UserMappingAdapter {
+    InternalUserDto toInternal(ExternalUserResponse external);
+}
+```
+
+### 核心优势
+
+#### 1. **映射规则集中管理**
+所有字段映射关系都定义在目标 DTO 的注解上，一目了然，修改接口时只需修改注解即可。
+
+#### 2. **复杂转换逻辑复用**
+通过 `MappingResolver` 将转换逻辑封装为可复用的组件，可在任何需要的地方复用。
+
+#### 3. **默认值兜底**
+外部接口字段缺失或返回 null 时，自动使用 `defaultValue`，避免空指针异常。
+
+#### 4. **自动类型转换**
+框架自动处理 `String → Integer`、`String → Double`、`String → Boolean` 等常见类型转换。
+
+#### 5. **维护成本低**
+假设接口文档变更，某个字段名从 `user_phone` 改为 `mobile_phone`：
+- **传统方案**：需要找到所有使用该字段的转换代码，逐一修改
+- **Translator**：只需修改 `@FieldMapping(sourceField = "mobilePhone")` 一处
+
+### 典型应用场景
+
+| 场景 | 示例 |
+|------|------|
+| **字段名映射** | `user_phone` → `phone` |
+| **数据脱敏** | 手机号、身份证号、银行卡号 |
+| **枚举转换** | `"M"` → `"男性"` |
+| **格式转换** | `"1000.50"` → `"¥1,000.50"` |
+| **多字段组合** | `firstName + lastName` → `fullName` |
+| **默认值兜底** | null → `"未知"` |
+
 ## 与 MapStruct 对比
 
 | 特性 | Translator | MapStruct |
