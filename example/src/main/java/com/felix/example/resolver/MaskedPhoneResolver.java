@@ -1,16 +1,14 @@
 package com.felix.example.resolver;
 
-import com.felix.example.dto.UserSourceDto;
 import com.felix.translate.core.resolver.MappingResolver;
 import org.springframework.stereotype.Component;
 
 @Component
-public class MaskedPhoneResolver implements MappingResolver<UserSourceDto, String> {
+public class MaskedPhoneResolver implements MappingResolver<String, String> {
 
     @Override
-    public String resolve(UserSourceDto source) {
-        String phone = source.getPhone();
-        if (phone == null || phone.length() < 7) return phone;
-        return phone.substring(0, 3) + "****" + phone.substring(phone.length() - 4);
+    public String resolve(String source) {
+        if (source == null || source.length() < 7) return source;
+        return source.substring(0, 3) + "****" + source.substring(source.length() - 4);
     }
 }

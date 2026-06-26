@@ -12,7 +12,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 @SpringBootApplication
-@EnableTranslateMapper(basePackageClasses = {UserMapper.class, AlarmMapper.class})
+@EnableTranslateMapper
 public class ExampleApplication {
 
     public static void main(String[] args) {
@@ -26,13 +26,9 @@ public class ExampleApplication {
         runAlarmDemo(alarmMapper);
         runUserDemo(userMapper);
         runDefaultValueDemo(userMapper);
-
-        System.out.println("\n==== ALL EXAMPLES PASSED ====\n");
     }
 
     private static void runAlarmDemo(AlarmMapper mapper) {
-        System.out.println("\n--- Demo 1: Alarm field-style mapping ---");
-
         SourceAlarmDto fireAlarm = SourceAlarmDto.builder().alarmStatus(true).alarmMsg("火警").deviceId("DEV-001").build();
         SourceAlarmDto smokeAlarm = SourceAlarmDto.builder().alarmStatus(true).alarmMsg("烟雾").deviceId("DEV-002").build();
         SourceAlarmDto normalAlarm = SourceAlarmDto.builder().alarmStatus(false).alarmMsg("正常").deviceId("DEV-003").build();
@@ -41,10 +37,6 @@ public class ExampleApplication {
         TargetAlarmDto smoke = mapper.toTarget(smokeAlarm);
         TargetAlarmDto normal = mapper.toTarget(normalAlarm);
 
-        print("fire  -> " + fire);
-        print("smoke -> " + smoke);
-        print("normal-> " + normal);
-
         assertEq("FIRE", fire.getEventType(), "fire.eventType");
         assertEq("DEV-001", fire.getDeviceCode(), "fire.deviceCode");
         assertEq("NORMAL", smoke.getEventType(), "smoke.eventType");
@@ -52,8 +44,6 @@ public class ExampleApplication {
     }
 
     private static void runUserDemo(UserMapper mapper) {
-        System.out.println("\n--- Demo 2: User mixed-style mapping ---");
-
         UserSourceDto platinumUser = UserSourceDto.builder()
                 .firstName("李").lastName("明")
                 .age(32).phone("13812345678").province("浙江省")
@@ -66,9 +56,6 @@ public class ExampleApplication {
 
         UserTargetDto t1 = mapper.toTarget(platinumUser);
         UserTargetDto t2 = mapper.toTarget(minor);
-
-        print("platinum -> " + t1);
-        print("minor    -> " + t2);
 
         assertEq("李 明", t1.getFullName(), "platinum.fullName");
         assertEq("ADULT", t1.getAgeGroup(), "platinum.ageGroup");
@@ -88,16 +75,12 @@ public class ExampleApplication {
     }
 
     private static void runDefaultValueDemo(UserMapper mapper) {
-        System.out.println("\n--- Demo 3: defaultValue when source is null ---");
-
         UserSourceDto allNull = UserSourceDto.builder()
                 .firstName(null).lastName(null)
                 .age(null).phone(null).province(null)
                 .genderCode(null).vip(null).balance(null).build();
 
         UserTargetDto t = mapper.toTarget(allNull);
-
-        print("allNull -> " + t);
 
         assertEq("匿名", t.getFullName(), "default.fullName");
         assertEq("UNKNOWN", t.getAgeGroup(), "default.ageGroup");
@@ -114,6 +97,4 @@ public class ExampleApplication {
             throw new AssertionError("[" + field + "] expected=" + expected + " actual=" + actual);
         }
     }
-
-    private static void print(String s) { System.out.println(s); }
 }

@@ -94,7 +94,10 @@ public class MapperInvocationHandler implements InvocationHandler {
     private Object resolveValue(Map<String, Object> beanMap, MappingMetadata.SingleMapping sm, Object source) {
         if (sm.hasResolver()) {
             MappingResolver<Object, Object> resolver = findResolver(beanMap, sm);
-            return resolver.apply(source);
+            Object input = sm.fieldLevelResolver
+                    ? ReflectiveResolver.readField(source, sm.sourceField)
+                    : source;
+            return resolver.apply(input);
         }
         return ReflectiveResolver.readField(source, sm.sourceField);
     }

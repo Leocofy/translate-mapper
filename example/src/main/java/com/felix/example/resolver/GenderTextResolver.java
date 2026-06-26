@@ -1,6 +1,5 @@
 package com.felix.example.resolver;
 
-import com.felix.example.dto.UserSourceDto;
 import com.felix.translate.core.resolver.MappingResolver;
 import org.springframework.stereotype.Component;
 
@@ -8,7 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Component
-public class GenderTextResolver implements MappingResolver<UserSourceDto, String> {
+public class GenderTextResolver implements MappingResolver<String, String> {
 
     private static final Map<String, String> TABLE = new HashMap<>();
 
@@ -20,10 +19,9 @@ public class GenderTextResolver implements MappingResolver<UserSourceDto, String
     }
 
     @Override
-    public String resolve(UserSourceDto source) {
-        String code = source.getGenderCode();
-        if (code == null) return null;
-        if (TABLE.containsKey(code)) return TABLE.get(code);
-        return "未知(" + code + ")";
+    public String resolve(String source) {
+        if (source == null) return null;
+        if (TABLE.containsKey(source)) return TABLE.get(source);
+        return "未知(" + source + ")";
     }
 }

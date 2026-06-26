@@ -1,7 +1,13 @@
 package com.felix.translate.autoconfigure;
 
-import com.felix.translate.core.annotation.TranslateMapper;
-import org.springframework.beans.factory.config.BeanDefinition;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 import org.springframework.beans.factory.support.BeanDefinitionBuilder;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
 import org.springframework.core.annotation.AnnotationAttributes;
@@ -12,10 +18,8 @@ import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.core.type.classreading.MetadataReader;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
 import org.springframework.core.type.classreading.SimpleMetadataReaderFactory;
-import org.springframework.util.ClassUtils;
 
-import java.io.IOException;
-import java.util.*;
+import com.felix.translate.core.annotation.TranslateMapper;
 
 public class TranslateMapperRegistrarImportSelector
         implements org.springframework.context.annotation.ImportBeanDefinitionRegistrar {
@@ -25,11 +29,9 @@ public class TranslateMapperRegistrarImportSelector
     @Override
     public void registerBeanDefinitions(AnnotationMetadata importingClassMetadata,
                                         BeanDefinitionRegistry registry) {
-        System.out.println("[TranslateMapperRegistrar] importingClassMetadata=" + importingClassMetadata.getClassName());
         Map<String, Object> attrs = importingClassMetadata
                 .getAnnotationAttributes(EnableTranslateMapper.class.getName());
         AnnotationAttributes ann = attrs != null ? new AnnotationAttributes(attrs) : null;
-        System.out.println("[TranslateMapperRegistrar] attrs=" + attrs);
 
         Set<String> mapperClasses = new LinkedHashSet<>();
         List<String> packages = new ArrayList<>();
@@ -45,14 +47,12 @@ public class TranslateMapperRegistrarImportSelector
             int idx = selfPkg.lastIndexOf('.');
             if (idx > 0) packages.add(selfPkg.substring(0, idx));
         }
-        System.out.println("[TranslateMapperRegistrar] packages=" + packages + " mapperClasses=" + mapperClasses);
 
         ResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
         MetadataReaderFactory readerFactory = new SimpleMetadataReaderFactory();
         for (String pkg : packages) {
             findMapperClassesInPackage(resolver, readerFactory, pkg, mapperClasses);
         }
-        System.out.println("[TranslateMapperRegistrar] final mapperClasses=" + mapperClasses);
 
         for (String className : mapperClasses) {
             registerMapper(registry, className);

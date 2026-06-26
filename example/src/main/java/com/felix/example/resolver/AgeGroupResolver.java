@@ -1,19 +1,19 @@
 package com.felix.example.resolver;
 
-import com.felix.example.dto.UserSourceDto;
 import com.felix.translate.core.resolver.MappingResolver;
-import org.springframework.stereotype.Component;
 
-@Component
-public class AgeGroupResolver implements MappingResolver<UserSourceDto, String> {
+public class AgeGroupResolver implements MappingResolver<Integer, String> {
 
     @Override
-    public String resolve(UserSourceDto source) {
-        Integer age = source.getAge();
-        if (age == null) return null;
-        if (age < 18) return "MINOR";
-        if (age < 30) return "YOUTH";
-        if (age < 50) return "ADULT";
+    public String resolve(Integer source) {
+        if (source == null)
+            return null;
+        if (source < 18)
+            return "MINOR";
+        if (source < 30)
+            return "YOUTH";
+        if (source < 50)
+            return "ADULT";
         return "SENIOR";
     }
 }

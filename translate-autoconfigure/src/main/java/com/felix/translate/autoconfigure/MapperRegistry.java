@@ -1,8 +1,5 @@
 package com.felix.translate.autoconfigure;
 
-import com.felix.translate.core.engine.MapperInvocationHandler;
-import org.springframework.beans.factory.ListableBeanFactory;
-
 import java.lang.reflect.Proxy;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -10,11 +7,14 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
+import org.springframework.beans.factory.ListableBeanFactory;
+
+import com.felix.translate.core.engine.MapperInvocationHandler;
+
 public class MapperRegistry {
 
     private final ListableBeanFactory beanFactory;
     private final ConcurrentMap<Class<?>, Object> proxyCache = new ConcurrentHashMap<>();
-    private final ConcurrentMap<Class<?>, Map<String, Object>> beanMapCache = new ConcurrentHashMap<>();
 
     public MapperRegistry(ListableBeanFactory beanFactory) {
         this.beanFactory = beanFactory;

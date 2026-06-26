@@ -43,6 +43,7 @@ public final class MappingMetadata {
                             SingleMapping merged = new SingleMapping(
                                     existing.targetField, existing.sourceField,
                                     existing.resolverClass, existing.resolverBeanName,
+                                    existing.fieldLevelResolver,
                                     fm.defaultValue());
                             list.replaceAll(m -> m == existing ? merged : m);
                         }
@@ -59,14 +60,17 @@ public final class MappingMetadata {
         public final Class<?> resolverClass;
         public final String resolverBeanName;
         public final String defaultValue;
+        public final boolean fieldLevelResolver;
 
         private SingleMapping(String targetField, String sourceField,
                               Class<?> resolverClass, String resolverBeanName,
+                              boolean fieldLevelResolver,
                               String defaultValue) {
             this.targetField = targetField;
             this.sourceField = sourceField;
             this.resolverClass = resolverClass;
             this.resolverBeanName = resolverBeanName;
+            this.fieldLevelResolver = fieldLevelResolver;
             this.defaultValue = defaultValue.isEmpty() ? null : defaultValue;
         }
 
@@ -76,6 +80,7 @@ public final class MappingMetadata {
             String target = (explicitTargetField != null && !explicitTargetField.isEmpty())
                     ? explicitTargetField : fm.targetField();
             String src = fm.sourceField();
+            boolean fieldLevel = !src.isEmpty();
             if (src.isEmpty() && !target.isEmpty()) {
                 src = target;
             } else if (src.isEmpty()) {
@@ -84,6 +89,7 @@ public final class MappingMetadata {
             return new SingleMapping(target, src,
                     fm.resolverClass() == Void.class ? null : fm.resolverClass(),
                     fm.resolverBeanName().isEmpty() ? null : fm.resolverBeanName(),
+                    fieldLevel,
                     fm.defaultValue());
         }
 
